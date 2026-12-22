@@ -41,6 +41,7 @@ function alerts(a,c){
  (a.deals||[]).forEach(function(d){if(d.expires&&d.expires-now<2*DAY&&d.expires>now)out.push({i:I.tag,col:'#FFC83D',txt:esc(d.title)+' '+t('ends soon.'),a:'seg-to',v:'deals'})});
  if(K.patternAlerts)out=out.concat(K.patternAlerts(a,c));if(K.jamAlerts)out=out.concat(K.jamAlerts(a,c));
  var ap=a.autopilot;if(ap&&ap.on&&ap.lastCycle!==+c.p.prev&&c.free>0)out.push({i:I.bolt,col:'#FFC83D',txt:t('Payday Autopilot is ready with your split.'),a:'grow-to',v:'autopilot'});
+ if(K.refreshAlert)out=out.concat(K.refreshAlert(a));
  return out;
 }
 K.V.tab_home=function(a,c){
@@ -54,7 +55,7 @@ K.V.tab_home=function(a,c){
  '<div style="margin-top:18px"><p class="mut" style="font-size:13px">'+t('Safe to spend (AED)')+'</p>'+
  '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:4px"><h1 class="num" style="font-size:46px;line-height:1;color:'+(c.free<0?'#FF6B6B':'#EAECEF')+'">'+fmt(c.free)+'</h1>'+
  (Math.abs(c.vsPlan)>=0.01?'<span class="pill '+(c.vsPlan>=0?'up':'down')+'">'+(c.vsPlan>=0?'+':'−')+fmt(Math.abs(c.vsPlan))+' '+t('vs plan')+'</span>':'')+'</div>'+
- '<p class="mut" style="font-size:13px;margin-top:6px">≈ '+fmt(Math.max(0,c.perDay))+' '+t('a day')+' · '+c.p.left+' '+t(c.p.left>1?'days to payday':'day to payday')+(c.dueSum?' · AED '+fmt0(c.dueSum)+' '+t('kept for pay-later'):'')+'</p>'+chart(c,a)+'</div>'+
+ '<p class="mut" style="font-size:13px;margin-top:6px">≈ '+fmt(Math.max(0,c.perDay))+' '+t('a day')+' · '+c.p.left+' '+t(c.p.left>1?'days to payday':'day to payday')+(c.dueSum?' · AED '+fmt0(c.dueSum)+' '+t('kept for pay-later'):'')+'</p>'+chart(c,a)+'</div>'+(K.habitCards?K.habitCards(a):'')+
  '<div class="qa"><button data-a="tab" data-t="check"><span>'+ic(I.search,'#0B0E11',22,2.2)+'</span>'+t('Check')+'</button><button data-a="sheet" data-s="spend"><span>'+ic(I.plus,'#EAECEF',22,2.2)+'</span>'+t('Add')+'</button><button data-a="sheet" data-s="stash"><span>'+ic(I.stashin,'#EAECEF',22)+'</span>'+t('Stash')+'</button><button data-a="seg-to" data-v="deals"><span>'+ic(I.tag,'#EAECEF',22)+'</span>'+t('Deals')+'</button></div>'+(K.homeWidgets?K.homeWidgets(a,c):'')+
  (an.hasData?'':'<button class="card promo" data-a="open-import" style="margin-top:18px">'+ic(I.upload,'#FFC83D',22)+'<span class="grow" style="text-align:start"><b>'+t('Add last month\'s statement')+'</b><br><span class="mut" style="font-size:13px">'+t('I\'ll find subscriptions, money leaks and deals for you.')+'</span></span>'+ic('<path d="M9 5l7 7-7 7"/>','#8B949E',18)+'</button>')+
  (tp?'<div style="margin-top:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:18px">'+t('Deal radar')+'</h2><button class="link" data-a="seg-to" data-v="deals">'+t('More')+'</button></div>'+K.tipCard(tp)+'</div>':'')+
@@ -116,6 +117,7 @@ function verdict(c,a){
 function ckActions(v){
  if(!v.ok)return '';
  return '<button class="btn talk" data-a="tmoo-open">'+ic(I.chat,'#0B0E11',18)+t('Talk Me Out Of It')+'</button>'+
+ '<button class="btn2" style="margin-top:10px;border-color:#5A4A1C" data-a="vote-ask">'+ic(I.users,'#FFC83D',18)+'&nbsp;'+t('Let my friends vote')+'</button>'+
  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button class="btn2" data-a="ck-skip">'+t('Skip it')+'</button><button class="btn2" data-a="ck-buy">'+(v.lvl>=2?t('Buy anyway'):t('Buy it'))+'</button></div>'+
  '<button class="btn2" style="margin-top:10px" data-a="wish-add">'+ic(I.clock,'#EAECEF',18)+'&nbsp;'+t('Not sure? Cool off for 48 hours')+'</button>';
 }

@@ -12,7 +12,7 @@ K.V.auth_welcome=function(){
  '<h1 style="font-size:46px;text-align:center;margin-top:16px">khabbi</h1>'+
  '<p class="tx2" style="text-align:center;font-size:17px;margin-top:6px">'+t('Payday sorted. Stash the rest.')+'</p>'+
  '<div class="bubble" style="margin-top:20px">'+t('Hi, I\'m <b>Sanam</b>! My hump is your stash. Upload last month\'s statement and I\'ll learn your habits, find money leaks and discounts, and tell you straight if you can afford something.')+'</div>'+
- '<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">'+[[I.users,'#7FD3FF',t('Jam\'iya with friends: save together, take turns with the pot')],[I.chat,'#FFC83D',t('Sanam talks you out of impulse buys')],[I.trophy,'#3DDC97',t('Win rewards for smart money moves')]].map(function(x){return '<div style="display:flex;gap:10px;align-items:center;font-size:14px;color:#B7BDC6">'+ic(x[0],x[1],18)+'<span>'+x[2]+'</span></div>'}).join('')+'</div>'+
+ '<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">'+[[I.users,'#7FD3FF',t('Friends vote before you buy')],[I.chat,'#FFC83D',t('Sanam talks you out of impulse buys')],[I.shield,'#3DDC97',t('Your money stays in your bank. Khabbi never holds it')]].map(function(x){return '<div style="display:flex;gap:10px;align-items:center;font-size:14px;color:#B7BDC6">'+ic(x[0],x[1],18)+'<span>'+x[2]+'</span></div>'}).join('')+'</div>'+
  '<div style="display:flex;flex-direction:column;gap:10px;margin-top:22px">'+
  '<button class="btn" data-a="go-signup">'+t('Create account')+'</button>'+
  '<button class="btn2" data-a="go-signin">'+t('I already have an account')+'</button></div>'+

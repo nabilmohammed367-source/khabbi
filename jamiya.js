@@ -26,7 +26,7 @@ K.jamAlerts=function(a,c){var out=[],now=Date.now();list(a).forEach(function(j){
 /* view */
 K.V.jamiya=function(a,c){
  var js=list(a);
- var intro='<div class="card prize" style="margin-top:14px"><div style="display:flex;gap:12px;align-items:center">'+K.sanam('happy',K.hump(c),86)+'<div><p class="mut" style="font-size:11px;font-weight:700;letter-spacing:.04em">'+t('ONLY ON KHABBI')+'</p><p style="font-weight:700;font-size:18px;line-height:1.3">'+t('Jam\'iya with friends')+'</p><p class="tx2" style="font-size:13px;line-height:1.45;margin-top:4px">'+t('The savings circle your family has always trusted, now on your phone. No interest, no bank, everyone gets a turn.')+'</p></div></div>'+
+ var intro='<div class="card prize" style="margin-top:14px"><div style="display:flex;gap:12px;align-items:center">'+K.sanam('happy',K.hump(c),86)+'<div><p class="mut" style="font-size:11px;font-weight:700;letter-spacing:.04em">'+t('BUILT INTO YOUR BUDGET')+'</p><p style="font-weight:700;font-size:18px;line-height:1.3">'+t('Jam\'iya with friends')+'</p><p class="tx2" style="font-size:13px;line-height:1.45;margin-top:4px">'+t('The savings circle your family has always trusted, now on your phone. No interest, no bank, everyone gets a turn.')+'</p></div></div>'+
  (js.length?'':'<div style="margin-top:12px">'+[[t('Pick a group and an amount'),t('e.g. 5 friends × AED 300 a month')],[t('Everyone pays in each month'),t('I remind everyone and track who paid')],[t('One person takes the whole pot'),t('Each month it\'s someone else\'s turn')]].map(function(x,i){return '<div class="row"><span class="ico" style="font-weight:700;color:#7FD3FF">'+(i+1)+'</span><div><p style="font-weight:600;font-size:14px">'+x[0]+'</p><p class="mut" style="font-size:12px">'+x[1]+'</p></div></div>'}).join('')+'</div>')+
  '<button class="btn" style="margin-top:12px;background:#7FD3FF" data-a="sheet" data-s="jam-new">'+ic(K.I.plus,'#0B0E11',18)+t('Start a Jam\'iya')+'</button></div>';
  return intro+js.map(function(j){return card(j,a,c)}).join('')+'<p class="mut" style="font-size:12px;margin-top:12px;line-height:1.4">'+t('Khabbi keeps track and reminds everyone. The money moves between you and your friends, as it always has; Khabbi never holds it.')+'</p>';
@@ -65,9 +65,16 @@ K.F['jam-new']=function(f){
  var pos=order.indexOf(members[0].id)+1;K.celebrate(t('Jam\'iya created!')+' <b>'+esc(name)+'</b>: AED '+fmt0(j.amount*members.length)+' '+t('pot')+'. '+t('Your turn is number')+' '+pos+' ('+monthLabel(dueDate(j,pos-1))+').');K.render()};
 function get(id){return list(K.acct()).filter(function(j){return j.id===id})[0]}
 K.A['jam-open']=function(el){ui.jamOpen=ui.jamOpen===el.dataset.id?null:el.dataset.id;K.render()};
+/* live sync: every payment is its own slot, so two people tapping at once never overwrite each other */
+function pend(j,r,mid){if(!K.live.okKey(j.key))return;(j.pend=j.pend||{})['p:'+r+':'+mid]={v:!!((j.paid||{})[r]||{})[mid]};if(K.live.soon)K.live.soon()}
+function ensureKey(j){if(K.live.okKey(j.key))return;j.key=K.live.newKey();Object.keys(j.paid||{}).forEach(function(r){j.members.forEach(function(m){if(j.paid[r][m.id])pend(j,r,m.id)})});K.save()}
+/* someone else's update; keeps my own budget right when a friend marks me as paid */
+function setPaid(j,r,mid,v){var p=(j.paid=j.paid||{})[r]||(j.paid[r]={});if(!!p[mid]===v)return false;p[mid]=v;
+ if(mid===me(j).id){var a=K.acct();if(v){p._entry=K.addEntry({type:'spend',amount:j.amount,cat:'jamiya',label:t('Jam\'iya')+' · '+j.name,time:true}).id}else if(p._entry){a.entries=a.entries.filter(function(x){return x.id!==p._entry});delete p._entry}}return true}
+K.jamApply=function(j,slot,d){var m=/^p:(\d{1,2}):([A-Za-z0-9_-]{1,24})$/.exec(slot);if(!m||!d||+m[1]>=j.order.length||j.order.indexOf(m[2])<0)return false;return setPaid(j,+m[1],m[2],!!d.v)};
 K.A['jam-pay']=function(el){var a=K.acct(),j=get(el.dataset.id);if(!j)return;var info=K.jamInfo(j),r=Math.max(0,Math.min(info.r,info.n-1)),p=(j.paid=j.paid||{})[r]||(j.paid[r]={}),mid=el.dataset.m,m=me(j);
- p[mid]=!p[mid];
- if(mid===m.id){if(p[mid]){var e=K.addEntry({type:'spend',amount:j.amount,cat:'jamiya',label:t('Jam\'iya')+' · '+j.name,time:true});p._entry=e.id;var rr=r;K.toast(t('Your share is paid. Nice!'),t('Tell the group'),function(){share('✅ '+t('I paid my')+' AED '+fmt0(j.amount)+' '+t('for')+' "'+j.name+'" ('+t('Round')+' '+(rr+1)+'). '+t('Tap to update your Khabbi')+': '+SITE+'#jp='+enc({id:j.id,r:rr,m:mid}))})}else if(p._entry){a.entries=a.entries.filter(function(x){return x.id!==p._entry});delete p._entry}}
+ p[mid]=!p[mid];pend(j,r,mid);
+ if(mid===m.id){if(p[mid]){var e=K.addEntry({type:'spend',amount:j.amount,cat:'jamiya',label:t('Jam\'iya')+' · '+j.name,time:true});p._entry=e.id;var rr=r;K.toast(t('Your share is paid. Nice!'),t(K.live.on()?'Share it':'Tell the group'),function(){share('✅ '+t('I paid my')+' AED '+fmt0(j.amount)+' '+t('for')+' "'+j.name+'" ('+t('Round')+' '+(rr+1)+'). '+t('Tap to update your Khabbi')+': '+SITE+'#jp='+enc({id:j.id,r:rr,m:mid}))})}else if(p._entry){a.entries=a.entries.filter(function(x){return x.id!==p._entry});delete p._entry}}
  if(isPaidAll(j,r))K.celebrate(t('Everyone paid this round of')+' <b>'+esc(j.name)+'</b>!');K.save();K.render()};
 K.A['jam-got']=function(el){var j=get(el.dataset.id);if(!j)return;var info=K.jamInfo(j),r=Math.max(0,info.r);(j.got=j.got||{})[r]=true;K.addEntry({type:'income',amount:info.pot,cat:'jamiya',label:t('Jam\'iya pot')+' · '+j.name});K.save();
  K.celebrate(t('The pot is yours:')+' <b>AED '+fmt0(info.pot)+'</b>! '+t('Want to put some in my hump?'));K.toast(t('Stash some of the pot?'),t('Stash it'),function(){K.openSheet('stash',{amount:String(Math.round(info.pot/2))})});K.render()};
@@ -75,14 +82,14 @@ K.A['jam-del']=function(el){var a=K.acct();if(ui.jamDel!==el.dataset.id){ui.jamD
 function share(txt){if(navigator.share){navigator.share({title:'Khabbi Jam\'iya',text:txt}).catch(function(){})}else{try{navigator.clipboard.writeText(txt).then(function(){K.toast(t('Copied. Paste it in your group chat.'))},function(){K.toast(t('Copy failed'))})}catch(e){K.toast(t('Copy failed'))}}}
 function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function dec(s){return JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')))))}
-function packCircle(j){var meName=K.acct().name;return{v:1,id:j.id,name:j.name,amount:j.amount,day:j.day,start:j.start,members:j.members.map(function(m){return{id:m.id,name:m.me?meName:m.name}}),order:j.order,paid:Object.keys(j.paid||{}).reduce(function(o,r){var x={};Object.keys(j.paid[r]).forEach(function(k){if(k!=='_entry'&&j.paid[r][k])x[k]=1});o[r]=x;return o},{})}}
+function packCircle(j){var meName=K.acct().name;return{v:1,key:j.key,id:j.id,name:j.name,amount:j.amount,day:j.day,start:j.start,members:j.members.map(function(m){return{id:m.id,name:m.me?meName:m.name}}),order:j.order,paid:Object.keys(j.paid||{}).reduce(function(o,r){var x={};Object.keys(j.paid[r]).forEach(function(k){if(k!=='_entry'&&j.paid[r][k])x[k]=1});o[r]=x;return o},{})}}
 function cleanCircle(d){if(!d||typeof d!=='object')return null;var s=function(x,n){return String(x==null?'':x).slice(0,n)};
  var members=(Array.isArray(d.members)?d.members:[]).slice(0,25).map(function(m){return{id:s(m&&m.id,24),name:s(m&&m.name,24)}}).filter(function(m){return m.id&&m.name});
  var ids=members.map(function(m){return m.id}),order=(Array.isArray(d.order)?d.order:[]).map(function(x){return s(x,24)}).filter(function(x){return ids.indexOf(x)>-1});
  var amt=+d.amount,day=parseInt(d.day,10),start=+d.start;if(!d.id||!(amt>0&&amt<1e6)||!(day>=1&&day<=28)||!(start>0)||members.length<2||order.length!==members.length)return null;
  var paid={};if(d.paid&&typeof d.paid==='object')Object.keys(d.paid).slice(0,40).forEach(function(r){if(!/^\d+$/.test(r))return;paid[r]={};Object.keys(d.paid[r]||{}).forEach(function(k){if(ids.indexOf(k)>-1)paid[r][k]=true})});
- return{id:s(d.id,24),name:s(d.name,30)||'Jam\'iya',amount:r2(amt),day:day,start:start,members:members,order:order,paid:paid,got:{}}}
-K.A['jam-invite']=function(el){var j=get(el.dataset.id);if(!j)return;var info=K.jamInfo(j);
+ return{key:K.live.okKey(d.key)?d.key:undefined,id:s(d.id,24),name:s(d.name,30)||'Jam\'iya',amount:r2(amt),day:day,start:start,members:members,order:order,paid:paid,got:{}}}
+K.A['jam-invite']=function(el){var j=get(el.dataset.id);if(!j)return;ensureKey(j);var info=K.jamInfo(j);
  share(t('Join my Jam\'iya')+' "'+j.name+'" '+t('on Khabbi')+': AED '+fmt0(j.amount)+' '+t('a month')+', '+info.n+' '+t('people')+', '+t('pot')+' AED '+fmt0(info.pot)+'.\n'+t('Payout order')+': '+j.order.map(function(id,i){return(i+1)+'. '+(me(j).id===id?K.acct().name:nameOf(j,id))+' ('+monthLabel(dueDate(j,i))+')'}).join(', ')+'\n'+t('Tap to join')+': '+SITE+'#jam='+enc(packCircle(j)))};
 K.A['jam-remind']=function(el){var j=get(el.dataset.id);if(!j)return;var info=K.jamInfo(j),r=Math.max(0,Math.min(info.r,info.n-1)),p=(j.paid||{})[r]||{},left=j.members.filter(function(m){return !p[m.id]}).map(function(m){return m.me?K.acct().name:m.name});if(!left.length)return K.toast(t('Everyone has paid this round.'));
  share('⏰ "'+j.name+'" · '+t('Round')+' '+(r+1)+': '+t('still waiting for')+' '+left.join(', ')+' (AED '+fmt0(j.amount)+' '+t('each')+'). '+t('Due')+' '+K.dshort(dueDate(j,r))+'. '+t('Pot goes to')+' '+(info.rec?(me(j).id===info.rec?K.acct().name:nameOf(j,info.rec)):'')+'.')};
@@ -92,23 +99,24 @@ function readHash(){var h=location.hash||'',m=h.match(/^#(jam|jp)=([A-Za-z0-9_-]
  ui.jamLink={k:m[1],v:m[2]};ui.jamHinted=false;try{sessionStorage.setItem('khabbi-jam-link',JSON.stringify(ui.jamLink))}catch(e){}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return true}
 if(!readHash()){try{var s0=sessionStorage.getItem('khabbi-jam-link');if(s0)ui.jamLink=JSON.parse(s0)}catch(e){}}
 window.addEventListener('hashchange',function(){if(readHash())K.render()});
+K.share=share;K.enc=enc;K.dec=dec;
 function clearLink(){ui.jamLink=null;try{sessionStorage.removeItem('khabbi-jam-link')}catch(e){}}
 K.afterRender.push(function(){var L=ui.jamLink;if(!L)return;var a=K.acct();
  if(!a||!a.plan){if(!ui.jamHinted){ui.jamHinted=true;setTimeout(function(){K.toast(L.k==='jam'?t('You\'ve been invited to a Jam\'iya. Create an account and I\'ll add you.'):t('Sign in to update your Jam\'iya.'))},50)}return}
  if(ui.sheet)return;var d;try{d=dec(L.v)}catch(e){clearLink();return setTimeout(function(){K.toast(t('That link looks broken. Ask for a new one.'))},0)}
  if(L.k==='jam'){var c=cleanCircle(d);clearLink();if(!c)return setTimeout(function(){K.toast(t('That link looks broken. Ask for a new one.'))},0);var ex=get(c.id);
-  if(ex){Object.keys(c.paid).forEach(function(r){ex.paid=ex.paid||{};ex.paid[r]=ex.paid[r]||{};Object.keys(c.paid[r]).forEach(function(k){ex.paid[r][k]=true})});K.save();return setTimeout(function(){K.go(function(){ui.tab='grow';ui.growSeg='jamiya'});K.toast(t('You\'re already in this circle. I updated who paid.'))},0)}
+  if(ex){Object.keys(c.paid).forEach(function(r){Object.keys(c.paid[r]).forEach(function(k){setPaid(ex,+r,k,true)})});if(c.key&&!K.live.okKey(ex.key))ex.key=c.key;K.save();if(K.live.soon)K.live.soon();return setTimeout(function(){K.go(function(){ui.tab='grow';ui.growSeg='jamiya'});K.toast(t('You\'re already in this circle. I updated who paid.'))},0)}
   setTimeout(function(){K.openSheet('jam-join',{circle:c,nofocus:true})},0)}
  else{clearLink();var j=get(String(d&&d.id||'')),mm=j&&j.members.filter(function(x){return x.id===String(d.m)})[0],r=parseInt(d&&d.r,10);
   if(!j)return setTimeout(function(){K.toast(t('You\'re not in that circle yet. Ask for the invite link.'))},0);
   if(!mm||!(r>=0&&r<j.order.length))return setTimeout(function(){K.toast(t('That link looks broken. Ask for a new one.'))},0);
-  j.paid=j.paid||{};(j.paid[r]=j.paid[r]||{})[mm.id]=true;K.save();setTimeout(function(){K.go(function(){ui.tab='grow';ui.growSeg='jamiya';ui.jamOpen=j.id});K.toast('✅ '+(mm.me?t('You'):mm.name)+' '+t('paid round')+' '+(r+1)+'.');if(isPaidAll(j,r))K.celebrate(t('Everyone paid this round of')+' <b>'+esc(j.name)+'</b>!')},0)}});
+  j.paid=j.paid||{};setPaid(j,r,mm.id,true);K.save();setTimeout(function(){K.go(function(){ui.tab='grow';ui.growSeg='jamiya';ui.jamOpen=j.id});K.toast('✅ '+(mm.me?t('You'):mm.name)+' '+t('paid round')+' '+(r+1)+'.');if(isPaidAll(j,r))K.celebrate(t('Everyone paid this round of')+' <b>'+esc(j.name)+'</b>!')},0)}});
 K.sheets['jam-join']=function(){var c=ui.sheet.circle;if(!c)return '';var pot=c.amount*c.members.length,nm=function(id){var m=c.members.filter(function(x){return x.id===id})[0];return m?m.name:'?'};
  return '<h2 style="font-size:22px">'+t('Join')+' "'+esc(c.name)+'"</h2><p class="tx2" style="font-size:14px;margin-top:6px;line-height:1.45">AED '+fmt0(c.amount)+' '+t('a month')+' · '+c.members.length+' '+t('people')+' · '+t('pot')+' <b style="color:#7FD3FF">AED '+fmt0(pot)+'</b></p>'+
  '<div class="card" style="margin-top:12px;padding:4px 16px">'+c.order.map(function(id,i){return '<div class="row" style="padding:8px 0"><span class="ico" style="width:30px;height:30px;font-size:13px;font-weight:700">'+(i+1)+'</span><p class="grow" style="font-size:14px;font-weight:600">'+esc(nm(id))+'</p><span class="mut" style="font-size:12px">'+monthLabel(dueDate(c,i))+'</span></div>'}).join('')+'</div>'+
  '<p style="font-weight:700;margin-top:16px">'+t('Which one are you?')+'</p><div class="chips" style="margin-top:8px">'+c.members.map(function(m){return '<button class="chip" data-a="jam-join-as" data-m="'+esc(m.id)+'">'+esc(m.name)+'</button>'}).join('')+'</div>'+
  '<p class="mut" style="font-size:12px;margin-top:14px;line-height:1.4">'+t('Khabbi keeps track and reminds everyone. The money moves between you and your friends, as it always has; Khabbi never holds it.')+'</p>'};
 K.A['jam-join-as']=function(el){var s=ui.sheet,c=s&&s.circle;if(!c)return;var mid=el.dataset.m,a=K.acct();if(get(c.id)){ui.sheet=null;return K.render()}
- c.members.forEach(function(m){if(m.id===mid)m.me=true});list(a).push(c);K.save();ui.sheet=null;ui.jamOpen=c.id;var pos=c.order.indexOf(mid);
+ c.members.forEach(function(m){if(m.id===mid)m.me=true});list(a).push(c);Object.keys(c.paid).forEach(function(r){if(c.paid[r][mid]){c.paid[r][mid]=false;setPaid(c,+r,mid,true)}});K.save();if(K.live.soon)K.live.soon();ui.sheet=null;ui.jamOpen=c.id;var pos=c.order.indexOf(mid);
  K.go(function(){ui.tab='grow';ui.growSeg='jamiya'});K.celebrate(t('You joined')+' <b>'+esc(c.name)+'</b>! '+t('Your turn')+': '+monthLabel(dueDate(c,pos))+'.')};
 })(K);

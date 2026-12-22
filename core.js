@@ -137,6 +137,7 @@ function calc(a){
  for(var d=+p.today;d>=start;d-=DAY){if(daily>0&&spendOn(new Date(d))<=daily)streak++;else break}
  var mine=es.filter(function(e){return e.src!=='stmt'});
  var last=mine.length?Math.max.apply(null,mine.map(function(e){return e.ts})):(a.planAt||a.createdAt||Date.now());
+ Object.keys(a.checkins||{}).forEach(function(k){last=Math.max(last,a.checkins[k])});
  return{p:p,s0:s0,L:L2,cycle:plan.income-bills-plan.cushion,bills:bills,budget:budget,spent:spent,stashedP:stashedP,free:free,daily:daily,vsPlan:free+stashedP-expected+dueSum+xd,jamDue:xd,stashTotal:stashTotal,investTotal:investTotal,goal:goal,prog:prog,perDay:perDay,streak:streak,spendOn:spendOn,quiet:Date.now()-last>3*DAY,due:due,dueSum:dueSum};
 }
 function isPaid(b,c){return !!(b.paidAt&&b.paidAt>=+c.p.prev)}
@@ -173,7 +174,8 @@ function render(){
  var el=document.getElementById('app'),a=acct(),h='';
  document.documentElement.lang=db.lang==='ar'?'ar':'en';document.documentElement.dir=db.lang==='ar'?'rtl':'ltr';
  try{
-  if(!a){h=V['auth_'+ui.auth]();}
+  if(ui.ask&&V.ask){h=V.ask();}
+  else if(!a){h=V['auth_'+ui.auth]();}
   else if(!a.plan||ui.editing){h=V.onboard(a);}
   else{var c=calc(a);h='<main class="scroll">'+V['tab_'+ui.tab](a,c)+'</main>'+V.tabbar()+(ui.sheet?V.sheet(a,c):'');}
  }catch(err){console.error(err);h='<div class="pad" style="padding-top:40px"><h1 style="font-size:22px">Something went wrong</h1><p class="tx2" style="margin-top:8px">'+esc(err.message)+'</p><button class="btn" style="margin-top:16px" data-a="tab" data-t="home">Go home</button></div>'}

@@ -318,8 +318,10 @@ A['imp-skip']=function(){ui.imp=null;K.go(function(){ui.step=1})};
 A['imp-close']=function(){ui.imp=null;K.go(function(){ui.sheet=null;ui.importing=false})};
 A['open-import']=function(){ui.imp={status:'idle'};K.go(function(){ui.importing=true})};
 A['imp-save']=function(){
- var a=K.acct(),rows=ui.imp.rows,have={};(a.entries||[]).forEach(function(e){if(e.src==='stmt')have[e.hash]=1});var added=0;
- rows.forEach(function(r){var hash=+r.d+'|'+r.amt+'|'+r.desc.slice(0,20);if(have[hash])return;have[hash]=1;added++;
+ var a=K.acct(),rows=ui.imp.rows,have={};(a.entries||[]).forEach(function(e){if(e.hash)have[e.hash]=1});var added=0,manual=(a.entries||[]).filter(function(e){return e.src!=='stmt'&&!e.hash&&(e.type==='spend'||e.type==='income')});
+ rows.forEach(function(r){var hash=+r.d+'|'+r.amt+'|'+r.desc.slice(0,20);if(have[hash])return;have[hash]=1;
+  var twin=manual.filter(function(e){return !e.hash&&e.type===(r.amt<0?'spend':'income')&&Math.abs(e.amount-Math.abs(r.amt))<0.01&&Math.abs(e.ts-(+r.d))<3*DAY})[0];if(twin){twin.hash=hash;return} // already added by hand
+  added++;
   K.addEntry({type:r.amt<0?'spend':'income',amount:r2(Math.abs(r.amt)),cat:r.cat,label:r.desc,mkey:mkey(r.desc),mname:mname(r.desc),src:'stmt',hash:hash,ts:+r.d,time:!!r.time})});
  a.imports=(a.imports||[]).concat([{at:Date.now(),name:ui.imp.name||'',n:added}]);K.save();
  var an=analyze(a);
