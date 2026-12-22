@@ -14,6 +14,7 @@ function ctx(a,c){
  return{currency:'AED',safe_to_spend_until_payday:r2(c.free),per_day:r2(c.perDay),days_to_payday:c.p.left,planned_daily_amount:r2(c.daily),monthly_income:a.plan.income,cushion:a.plan.cushion,stash:r2(c.stashTotal),stash_goal:a.plan.goal||null,goal_name:a.plan.goalName||null,practice_invest_pot:r2(c.investTotal),streak_days:c.streak,
   last_month_spend_by_category:cats,last_month_total:r2(an.total),subscriptions_per_month:r2(sum(K.subsList(a).filter(function(s){return s.status!=='cancel'}).map(function(s){return s.amount}))),open_paylater_plans:(a.bnpl||[]).filter(function(b){return b.paid<b.count}).length,recent_payments:recent};
 }
+K.sanamCtx=ctx;
 var PERSONA='You are Sanam, a playful baby camel and the mascot of Khabbi, a budgeting app for students and young adults in the UAE. Your hump is the user\'s stash: it grows when they save. Speak warmly, simply and a little funny, like a supportive friend. Use only the numbers in DATA; never invent prices, offers, returns or facts. Never give personal investment advice or tell anyone what to buy: you can explain basics and point to platforms licensed in the UAE. Never shame anyone. Plain text only, no markdown, no lists longer than 3 items. Currency is AED.';
 function lang(){return db.lang==='ar'?'Reply in simple, friendly Arabic.':'Reply in English.'}
 function tmooFallback(a,c,item,price){

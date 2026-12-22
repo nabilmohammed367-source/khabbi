@@ -175,6 +175,7 @@ function render(){
  document.documentElement.lang=db.lang==='ar'?'ar':'en';document.documentElement.dir=db.lang==='ar'?'rtl':'ltr';
  try{
   if(ui.ask&&V.ask){h=V.ask();}
+  else if(ui.sanam&&V.sanam){h=V.sanam();}
   else if(!a){h=V['auth_'+ui.auth]();}
   else if(!a.plan||ui.editing){h=V.onboard(a);}
   else{var c=calc(a);h='<main class="scroll">'+V['tab_'+ui.tab](a,c)+'</main>'+V.tabbar()+(ui.sheet?V.sheet(a,c):'');}
