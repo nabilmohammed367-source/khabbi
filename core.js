@@ -164,8 +164,11 @@ function moodMsg(m,c,a){
 }
 
 /* ---------- toasts, celebrations, entries ---------- */
-function toast(msg,label,fn){var id=uid();ui.toast={id:id,msg:msg,label:label,fn:fn};setTimeout(function(){if(ui.toast&&ui.toast.id===id){ui.toast=null;render()}},4500)}
-function celebrate(msg){ui.cel={until:Date.now()+9000,msg:msg,confetti:Date.now()+1900};setTimeout(render,9100)}
+/* true while someone is typing: background redraws must wait so nothing they typed is lost */
+function dirty(){var f=document.activeElement;if(f&&/INPUT|TEXTAREA|SELECT/.test(f.tagName)&&f.type!=='checkbox'&&f.type!=='radio')return true;return [].some.call(document.querySelectorAll('#app input,#app textarea'),function(x){return !/checkbox|radio|file/.test(x.type)&&x.value!==x.defaultValue})}
+function calm(){if(dirty()||ui.sanam)setTimeout(calm,3000);else render()}
+function toast(msg,label,fn){var id=uid();ui.toast={id:id,msg:msg,label:label,fn:fn};setTimeout(function(){if(ui.toast&&ui.toast.id===id){ui.toast=null;var n=document.querySelector('#app .toast');if(n)n.remove()}},4500)}
+function celebrate(msg){ui.cel={until:Date.now()+9000,msg:msg,confetti:Date.now()+1900};setTimeout(calm,9100)}
 function addEntry(e){var a=acct();e.id=uid();e.ts=e.ts||Date.now();a.entries=a.entries||[];a.entries.push(e);save();return e}
 
 /* ---------- render ---------- */
@@ -196,6 +199,6 @@ function talk(x,msg,hp,w){return '<div style="display:flex;gap:12px;align-items:
 
 return{db:db,ui:ui,save:save,saveHooks:hooks,replaceDb:replaceDb,acct:acct,esc:esc,fmt:fmt,fmt0:fmt0,num:num,r2:r2,sum:sum,sod:sod,DAY:DAY,dlabel:dlabel,dshort:dshort,uid:uid,first:first,nth:nth,t:t,L:L,
  sanam:sanam,sanamRaw:sanamRaw,head:head,ic:ic,I:I,CATS:CATS,cat:cat,catKey:catKey,QUICK:QUICK,period:period,calc:calc,isPaid:isPaid,isOut:isOut,hump:hump,mood:mood,moodMsg:moodMsg,bnplDue:bnplDue,
- toast:toast,celebrate:celebrate,addEntry:addEntry,render:render,go:go,openSheet:openSheet,backBtn:backBtn,seg:seg,bar:bar,talk:talk,
+ toast:toast,celebrate:celebrate,addEntry:addEntry,render:render,go:go,openSheet:openSheet,dirty:dirty,backBtn:backBtn,seg:seg,bar:bar,talk:talk,
  V:V,A:A,F:F,inputs:inputs,changes:changes,afterRender:afterRender};
 })();
