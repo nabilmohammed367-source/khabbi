@@ -16,7 +16,7 @@ K.V.auth_welcome=function(){
  '<div style="display:flex;flex-direction:column;gap:10px;margin-top:22px">'+
  '<button class="btn" data-a="go-signup">'+t('Create account')+'</button>'+
  '<button class="btn2" data-a="go-signin">'+t('I already have an account')+'</button></div>'+
- '<p class="demo">'+(K.live&&K.live.on()?t('Demo version: your budget stays in this browser. Only Jam\'iya circles and votes you share go online.'):t('Demo version: your data stays in this browser.'))+'<br>'+t('Khabbi helps you plan. It isn\'t financial advice.')+'</p></div>';
+ '<p class="demo">'+(K.live&&K.live.on()?t('Demo version: your budget stays in this browser. Only Jam\'iya circles, votes you share and Apple Pay taps (if you turn that on) go online.'):t('Demo version: your data stays in this browser.'))+'<br>'+t('Khabbi helps you plan. It isn\'t financial advice.')+'</p></div>';
 };
 function authHead(title,sub,back){
  return '<div class="top">'+(back?K.backBtn(back):'<span></span>')+'<span style="width:38px">'+K.head(34)+'</span></div>'+
