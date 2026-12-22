@@ -408,7 +408,11 @@ function vDeals(a,c){
 }
 function topPlaces(an){return Object.keys(an.byMerch).map(function(k){return an.byMerch[k]}).filter(function(m){return ['cash','income','fees','bills','jamiya'].indexOf(m.cat)<0&&!/transfer|received|atm|refund/i.test(m.n)}).sort(function(x,y){return y.total-x.total}).slice(0,4)}
 function finder(a,an){
- var f=ui.dealFind||{},tops=topPlaces(an);if(!an.hasData||!tops.length||!(window.claude&&window.claude.use))return '';
+ var f=ui.dealFind||{},tops=topPlaces(an);if(!an.hasData||!tops.length)return '';
+ if(!(window.claude&&window.claude.use)){var month=new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  return '<div class="card prize" style="margin-top:16px"><div style="display:flex;gap:10px;align-items:center">'+ic(I.search,'#7FD3FF',20)+'<p style="font-weight:700">'+t('Find deals for my top places')+'</p></div><p class="tx2" style="font-size:13px;margin-top:6px;line-height:1.45">'+t('Tap a place to see this month\'s promo codes, card offers and student discounts for it.')+'</p>'+
+  tops.map(function(m){var q=m.n+' promo code offer UAE '+month;return '<a class="row" style="text-decoration:none;color:inherit" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?tbs=qdr:m&q='+encodeURIComponent(q)+'"><span class="ico">'+ic(K.cat(m.cat).i,K.cat(m.cat).c,18)+'</span><div class="grow"><p style="font-weight:600;font-size:14px">'+esc(m.n)+'</p><p class="mut" style="font-size:12px">AED '+fmt0(m.total)+' '+t('spent')+'</p></div><span style="color:#7FD3FF;font-size:13px;font-weight:600">'+t('Search')+' ↗</span></a>'}).join('')+
+  '<p class="mut" style="font-size:11px;margin-top:8px;line-height:1.4">'+t('Opens a web search limited to the last month. Only the shop name is searched, never your amounts. Found a good one? Save it in My deals below and I\'ll remind you before it ends.')+'</p></div>'}
  var body='';
  if(f.busy)body='<p class="tx2" style="font-size:13px;margin-top:10px">'+t('Sanam is searching the web for current offers…')+'</p>';
  else if(f.error)body='<p style="font-size:13px;margin-top:10px;color:#FF9C9C">'+esc(f.error)+'</p>';
