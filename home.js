@@ -39,6 +39,7 @@ function alerts(a,c){
  c.due.forEach(function(d){if(d.due-now<3*DAY)out.push({i:I.card,col:d.due<now-DAY?'#FF6B6B':'#F5A3FF',txt:esc(d.plan.provider)+' '+t('payment of')+' AED '+fmt(d.amount)+' '+(d.due<now-DAY?t('was due')+' '+K.dshort(d.due)+'. '+t('Paid it? Tap to update.'):t('due')+' '+K.dshort(d.due)+'.'),a:'seg-to',v:'bills'})});
  (a.wishlist||[]).forEach(function(w){if(w.status==='waiting'&&w.until<=now)out.push({i:I.gift,col:'#3DDC97',txt:esc(w.name)+' '+t('has cooled off. Still want it?'),a:'grow-to',v:'wish'})});
  (a.deals||[]).forEach(function(d){if(d.expires&&d.expires-now<2*DAY&&d.expires>now)out.push({i:I.tag,col:'#FFC83D',txt:esc(d.title)+' '+t('ends soon.'),a:'seg-to',v:'deals'})});
+ if(K.patternAlerts)out=out.concat(K.patternAlerts(a,c));if(K.jamAlerts)out=out.concat(K.jamAlerts(a,c));
  var ap=a.autopilot;if(ap&&ap.on&&ap.lastCycle!==+c.p.prev&&c.free>0)out.push({i:I.bolt,col:'#FFC83D',txt:t('Payday Autopilot is ready with your split.'),a:'grow-to',v:'autopilot'});
  return out;
 }
@@ -184,7 +185,7 @@ A['sh-cat']=function(el){var f=document.querySelector('.sheet form');if(f){ui.sh
 A['sh-amt']=function(el){var i=document.getElementById('sh-amount');if(i)i.value=el.dataset.v};
 A['ck-cat']=function(el){ui.ck.cat=el.dataset.c;ui.ck.catChosen=true;K.render()};
 A['ck-pct']=function(el){var c=K.calc(K.acct());ui.ck.price=(Math.floor(c.free*(+el.dataset.p)/100*100)/100).toFixed(2);K.render()};
-A['ck-buy']=function(){var a=K.acct(),p=num(ui.ck.price);if(!(p>0))return;a.checks=(a.checks||0)+1;K.addEntry({type:'spend',amount:r2(p),cat:ui.ck.cat,label:ui.ck.label.trim()});var c=K.calc(a);ui.ck={cat:'eat',label:'',price:''};ui.tab='home';K.toast(t('Logged')+' AED '+fmt(p)+'. '+t('Safe to spend')+': '+fmt(c.free));K.render();window.scrollTo(0,0)};
+A['ck-buy']=function(){var a=K.acct(),p=num(ui.ck.price);if(!(p>0))return;a.checks=(a.checks||0)+1;var ne=K.addEntry({type:'spend',amount:r2(p),cat:ui.ck.cat,label:ui.ck.label.trim(),time:true});var c=K.calc(a);ui.ck={cat:'eat',label:'',price:''};ui.tab='home';var un=K.unusual?K.unusual(a,ne):null;K.toast(un||(t('Logged')+' AED '+fmt(p)+'. '+t('Safe to spend')+': '+fmt(c.free)));K.render();window.scrollTo(0,0)};
 A['ck-skip']=function(){var a=K.acct(),p=r2(num(ui.ck.price));if(!(p>0))return;a.checks=(a.checks||0)+1;K.addEntry({type:'skip',amount:p,cat:ui.ck.cat,label:ui.ck.label.trim()});ui.ck={cat:'eat',label:'',price:''};ui.tab='home';K.celebrate(t('Strong choice! You kept')+' <b>AED '+fmt(p)+'</b>. '+t('Want to drop it in my hump?'));K.toast(t('Skipped. Stash the')+' '+fmt(p)+'?',t('Stash it'),function(){K.addEntry({type:'stash',amount:p,label:t('Skipped purchase')});K.celebrate('<b>AED '+fmt(p)+'</b> '+t('in the stash. Feel my hump grow!'))});K.render();window.scrollTo(0,0)};
 A['toast-act']=function(){var f=ui.toast&&ui.toast.fn;ui.toast=null;if(f)f();K.render()};
 A.filter=function(el){ui.filter=el.dataset.f;ui.feedMore=false;K.render()};
@@ -192,7 +193,7 @@ A['feed-more']=function(){ui.feedMore=true;K.render()};
 A['del-entry']=function(el){var a=K.acct();a.entries=(a.entries||[]).filter(function(e){return e.id!==el.dataset.id});K.save();K.toast(t('Deleted'));K.render()};
 F.spend=function(f){var n=num(f.amount.value);if(!(n>0&&n<1e7)){ui.err=t('Enter an amount.');ui.sheet.amount=f.amount.value;ui.sheet.label=f.label.value;return K.render()}
  var lbl=f.label.value.trim(),cat2=ui.sheet.cat||'eat',a=K.acct();if(lbl&&a.rules&&a.rules[K.mkey(lbl)])cat2=a.rules[K.mkey(lbl)];
- K.addEntry({type:'spend',amount:r2(n),cat:cat2,label:lbl,mkey:lbl?K.mkey(lbl):undefined});ui.sheet=null;var c=K.calc(a);K.toast(t('Added. Safe to spend')+': '+fmt(c.free));K.render()};
+ var ne=K.addEntry({type:'spend',amount:r2(n),cat:cat2,label:lbl,mkey:lbl?K.mkey(lbl):undefined,time:true});ui.sheet=null;var c=K.calc(a);var un=K.unusual?K.unusual(a,ne):null;K.toast(un||(t('Added. Safe to spend')+': '+fmt(c.free)));K.render()};
 F.stash=function(f){var n=num(f.amount.value);if(!(n>0&&n<1e7)){ui.err=t('Enter an amount.');return K.render()}K.addEntry({type:'stash',amount:r2(n),label:t('Stashed')});ui.sheet=null;K.celebrate('<b>AED '+fmt(n)+'</b> '+t('in the stash. Feel my hump grow!'));K.render()};
 F.unstash=function(f){var n=num(f.amount.value),c=K.calc(K.acct());if(!(n>0)){ui.err=t('Enter an amount.');return K.render()}if(n>c.stashTotal+1e-9){ui.err=t('You only have')+' AED '+fmt(c.stashTotal)+' '+t('stashed.');return K.render()}K.addEntry({type:'stash',amount:-r2(n),label:t('Taken out')});ui.sheet=null;K.toast(t('Took')+' AED '+fmt(n)+' '+t('out of your stash'));K.render()};
 K.inputs.push(function(el){if(el.id==='ck-label')ui.ck.label=el.value;if(el.id==='ck-price'){ui.ck.price=el.value;updateCheck()}});

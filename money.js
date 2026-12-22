@@ -111,7 +111,9 @@ function fromItems(pages){ // PDF words with positions: works for stacked cells 
    var ms=r.ws.filter(function(w){return MON.test(w.s.replace(/(CR|DR)$/i,''))}).map(function(w){return w.s});
    var amtS=ms.length>=2?ms[ms.length-2]:ms[0],balS=ms.length>=2?ms[ms.length-1]:null;
    var desc=r.desc.sort(function(a,b){return Math.abs(a.y-b.y)<2?a.x-b.x:b.y-a.y}).map(function(w){return w.s}).join(' ');
-   out.push({d:r.date,desc:clean(desc),amt:pamt(amtS),bal:balS?pamt(balS):NaN,marked:/cr|dr|\(|-/i.test(amtS)});
+   var tm=null,bt=null;words.forEach(function(w){if(!TM.test(w.s))return;var dd=Math.abs(w.y-r.y);if(dd<=near&&(!bt||dd<bt)){bt=dd;tm=w.s}});
+   var dt=new Date(r.date),ht=false;if(tm){var mm=tm.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s?([AP]M)?/i);if(mm){var hh=+mm[1];if(mm[3]){if(/pm/i.test(mm[3])&&hh<12)hh+=12;if(/am/i.test(mm[3])&&hh===12)hh=0}dt.setHours(hh,+mm[2],0,0);ht=true}}
+   out.push({d:dt,desc:clean(desc),amt:pamt(amtS),bal:balS?pamt(balS):NaN,marked:/cr|dr|\(|-/i.test(amtS),time:ht});
   });
  });
  return signFix(out);
@@ -231,7 +233,7 @@ function analyze(a){
  var streaming=subs.filter(function(s){return /netflix|shahid|osn|disney|prime|starz|youtube|tod|crunchyroll/i.test(s.n)});
  return{w:w,total:total,avgDay:avgDay,byCat:byCat,byMerch:byMerch,subs:subs,bnpl:bnpl,income:income,payday:payday,ins:ins,
   del:{n:del.length,total:sum(del.map(function(e){return e.amount}))},coffee:{n:coffee.length,total:sum(coffee.map(function(e){return e.amount}))},tiny:{n:tiny.length,total:sum(tiny.map(function(e){return e.amount}))},fees:sum(fees.map(function(e){return e.amount})),
-  peak:peak,peakAvg:wavg[peak],streaming:streaming,hasData:w.list.length>0};
+  peak:peak,peakAvg:wavg[peak],wavg:wavg,streaming:streaming,hasData:w.list.length>0};
 }
 K.analyze=analyze;
 function catStats(a,cat){var w=windowed(a,30),l=w.list.filter(function(e){return K.catKey(e.cat)===cat});return{n:l.length,total:sum(l.map(function(e){return e.amount}))}}
@@ -318,7 +320,7 @@ A['open-import']=function(){ui.imp={status:'idle'};K.go(function(){ui.importing=
 A['imp-save']=function(){
  var a=K.acct(),rows=ui.imp.rows,have={};(a.entries||[]).forEach(function(e){if(e.src==='stmt')have[e.hash]=1});var added=0;
  rows.forEach(function(r){var hash=+r.d+'|'+r.amt+'|'+r.desc.slice(0,20);if(have[hash])return;have[hash]=1;added++;
-  K.addEntry({type:r.amt<0?'spend':'income',amount:r2(Math.abs(r.amt)),cat:r.cat,label:r.desc,mkey:mkey(r.desc),mname:mname(r.desc),src:'stmt',hash:hash,ts:+r.d})});
+  K.addEntry({type:r.amt<0?'spend':'income',amount:r2(Math.abs(r.amt)),cat:r.cat,label:r.desc,mkey:mkey(r.desc),mname:mname(r.desc),src:'stmt',hash:hash,ts:+r.d,time:!!r.time})});
  a.imports=(a.imports||[]).concat([{at:Date.now(),name:ui.imp.name||'',n:added}]);K.save();
  var an=analyze(a);
  if(!a.plan){ // fill the setup from what we learned
@@ -345,7 +347,7 @@ function catBars(an){
 function vInsights(a,c){
  var an=analyze(a);
  if(!an.hasData)return '<div class="card" style="margin-top:16px;text-align:center"><div style="display:flex;justify-content:center">'+K.sanam('wink',40,120)+'</div><p style="font-weight:700;margin-top:10px">'+t('Nothing to learn from yet')+'</p><p class="tx2" style="font-size:14px;margin-top:6px;line-height:1.45">'+t('Add last month\'s statement and I\'ll show you where your money goes, your subscriptions and your money leaks.')+'</p><button class="btn" style="margin-top:14px" data-a="open-import">'+ic(I.upload,'#0B0E11',18)+t('Add statement')+'</button></div>';
- var merch=Object.keys(an.byMerch).map(function(k){return an.byMerch[k]}).sort(function(x,y){return y.total-x.total}).slice(0,5);
+ var merch=Object.keys(an.byMerch).map(function(k){return an.byMerch[k]}).filter(function(m){return m.cat!=='jamiya'}).sort(function(x,y){return y.total-x.total}).slice(0,5);
  var learned=[];
  if(an.payday)learned.push(t('Your money usually comes in on the')+' <b>'+K.nth(an.payday)+'</b>.');
  learned.push(t('You spend about')+' <b>AED '+fmt0(an.avgDay)+' '+t('a day')+'</b>; '+t('most on')+' <b>'+t(WD[an.peak])+'</b> (AED '+fmt0(an.peakAvg)+').');
@@ -354,7 +356,7 @@ function vInsights(a,c){
  var tp=tips(a,an).slice(0,3);
  return '<div class="card" style="margin-top:16px"><p class="mut" style="font-size:12px">'+t('Money X-ray')+' · '+K.dshort(an.w.from)+' – '+K.dshort(an.w.to)+'</p><p class="num" style="font-size:30px;margin-top:4px">AED '+fmt0(an.total)+'</p><p class="mut" style="font-size:13px">'+t('spent in')+' '+an.w.list.length+' '+t('payments')+'</p>'+
  '<div style="margin-top:10px">'+catBars(an)+'</div></div>'+
- '<h2 style="font-size:18px;margin-top:20px">'+t('What Sanam learned')+'</h2>'+K.talk('wink',learned.join('<br>'),K.hump(c),70)+
+ (K.patternInsights?K.patternInsights(a,c,an):'')+'<h2 style="font-size:18px;margin-top:20px">'+t('What Sanam learned')+'</h2>'+K.talk('wink',learned.join('<br>'),K.hump(c),70)+
  '<h2 style="font-size:18px;margin-top:20px">'+t('Top places')+'</h2><div class="card" style="margin-top:10px;padding:4px 16px">'+merch.map(function(m){var cc=K.cat(m.cat);return '<div class="row"><span class="ico">'+ic(cc.i,cc.c,18)+'</span><div class="grow"><p style="font-weight:600;font-size:14px">'+esc(m.n)+'</p><p class="mut" style="font-size:12px">'+m.count+' '+t('times')+'</p></div><span class="num">AED '+fmt0(m.total)+'</span></div>'}).join('')+'</div>'+
  '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px"><h2 style="font-size:18px">'+t('Money leaks')+'</h2><button class="link" data-a="seg" data-n="moneySeg" data-v="deals">'+t('All tips')+'</button></div>'+tp.map(tipCard).join('')+
  '<p class="mut" style="font-size:12px;margin-top:14px;line-height:1.4">'+t('Wrong category? Tap a payment in Feed to fix it. I\'ll remember for next time.')+'</p>';
@@ -393,7 +395,7 @@ function vBills(a,c){
 function vDeals(a,c){
  var an=analyze(a),tp=tips(a,an),deals=(a.deals||[]).slice().sort(function(x,y){return(x.expires||9e15)-(y.expires||9e15)}),savedTotal=r2(sum((a.dealLog||[]).map(function(x){return x.saved})));
  var cmp=ui.cmp||(ui.cmp={item:'',rows:[{n:'Talabat',p:'',f:'',v:''},{n:'Deliveroo',p:'',f:'',v:''},{n:'Careem',p:'',f:'',v:''}]});
- return '<div class="card" style="margin-top:16px;display:flex;gap:12px;align-items:center">'+K.sanam(savedTotal>0?'celebrate':'wink',K.hump(c),70)+'<div><p class="mut" style="font-size:12px">'+t('Saved with Deal radar')+'</p><p class="num" style="font-size:26px;color:#3DDC97">AED '+fmt(savedTotal)+'</p></div></div>'+
+ return finder(a,an)+'<div class="card" style="margin-top:16px;display:flex;gap:12px;align-items:center">'+K.sanam(savedTotal>0?'celebrate':'wink',K.hump(c),70)+'<div><p class="mut" style="font-size:12px">'+t('Saved with Deal radar')+'</p><p class="num" style="font-size:26px;color:#3DDC97">AED '+fmt(savedTotal)+'</p></div></div>'+
  '<h2 style="font-size:18px;margin-top:20px">'+t('Better prices')+'</h2><p class="mut" style="font-size:13px;margin-top:4px;line-height:1.4">'+t('Same order, different apps. Type what each checkout shows, fees and vouchers included.')+'</p>'+
  '<div class="card" style="margin-top:10px" id="cmp"><label class="field" style="margin-top:0"><span>'+t('What are you ordering?')+'</span><input class="inp" data-cmp="item" maxlength="40" placeholder="'+t('e.g. Burger meal')+'" value="'+esc(cmp.item)+'"></label>'+
  cmp.rows.map(function(r,i){return '<div style="margin-top:12px"><input class="inp" data-cmpr="'+i+'" data-k="n" value="'+esc(r.n)+'" aria-label="'+t('App name')+'" style="height:40px;font-weight:700;background:transparent;border:0;padding:0"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><input class="inp num" data-cmpr="'+i+'" data-k="p" inputmode="decimal" placeholder="'+t('Items')+'" aria-label="'+t('Items price')+' '+esc(r.n)+'" value="'+esc(r.p)+'" style="height:44px"><input class="inp num" data-cmpr="'+i+'" data-k="f" inputmode="decimal" placeholder="'+t('Fees')+'" aria-label="'+t('Delivery and service fees')+' '+esc(r.n)+'" value="'+esc(r.f)+'" style="height:44px"><input class="inp num" data-cmpr="'+i+'" data-k="v" inputmode="decimal" placeholder="'+t('Voucher')+'" aria-label="'+t('Voucher or discount')+' '+esc(r.n)+'" value="'+esc(r.v)+'" style="height:44px"></div></div>'}).join('')+
@@ -404,6 +406,27 @@ function vDeals(a,c){
  (deals.length?deals.map(function(d){var dl=d.expires?Math.ceil((d.expires-Date.now())/DAY):null;return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px"><div class="grow"><p style="font-weight:700">'+esc(d.title)+'</p><p class="mut" style="font-size:12px;margin-top:2px">'+esc(d.where||'')+(dl!=null?' · '+(dl>0?t('ends in')+' '+dl+' '+t('days'):t('ended')):'')+' · '+t('saved')+' '+K.dshort(d.at)+'</p></div>'+(d.saving?'<span class="pill up">−AED '+fmt0(d.saving)+'</span>':'')+'</div>'+(d.link?'<a href="'+esc(d.link)+'" target="_blank" rel="noopener noreferrer" style="font-size:13px;display:inline-block;margin-top:8px">'+t('Open deal')+' ↗</a>':'')+'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="min-height:42px;font-size:14px" data-a="deal-use" data-id="'+d.id+'">'+t('I used it')+'</button><button class="btn2" style="min-height:42px;width:auto;padding:0 14px" data-a="deal-del" data-id="'+d.id+'" aria-label="'+t('Delete deal')+'">'+ic(I.x,'#8B949E',16)+'</button></div></div>'}).join(''):'<p class="mut" style="font-size:14px;margin-top:8px;line-height:1.45">'+t('Seen a good offer on Smiles, Careem, The Entertainer or a student app? Save it here and I\'ll remind you before it ends.')+'</p>')+
  '<p class="mut" style="font-size:12px;margin-top:14px;line-height:1.4">'+t('Khabbi doesn\'t invent prices. Every number here is one you typed or one from your own statement.')+'</p>';
 }
+function topPlaces(an){return Object.keys(an.byMerch).map(function(k){return an.byMerch[k]}).filter(function(m){return ['cash','income','fees','bills','jamiya'].indexOf(m.cat)<0&&!/transfer|received|atm|refund/i.test(m.n)}).sort(function(x,y){return y.total-x.total}).slice(0,4)}
+function finder(a,an){
+ var f=ui.dealFind||{},tops=topPlaces(an);if(!an.hasData||!tops.length||!(window.claude&&window.claude.use))return '';
+ var body='';
+ if(f.busy)body='<p class="tx2" style="font-size:13px;margin-top:10px">'+t('Sanam is searching the web for current offers…')+'</p>';
+ else if(f.error)body='<p style="font-size:13px;margin-top:10px;color:#FF9C9C">'+esc(f.error)+'</p>';
+ else if(f.items)body=(f.items.length?f.items.map(function(d,i){var link=/^https:\/\//i.test(d.source_url||'')?d.source_url:'';return '<div class="card" style="margin-top:10px;background:var(--s2);border:0"><p style="font-weight:700;font-size:14px">'+esc(d.merchant||'')+'</p><p class="tx2" style="font-size:13px;margin-top:4px;line-height:1.45">'+esc(d.deal||'')+(d.how?' · '+esc(d.how):'')+'</p><p class="mut" style="font-size:11px;margin-top:6px">'+(d.valid_until?t('Ends')+' '+esc(d.valid_until)+' · ':'')+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(d.source_title||t('Source'))+' ↗</a>':'')+'</p><button class="link" style="padding:8px 0 0;font-size:13px" data-a="deal-keep" data-i="'+i+'">+ '+t('Save to my deals')+'</button></div>'}).join(''):'<p class="tx2" style="font-size:13px;margin-top:10px">'+t('No current offers found for your places right now. Try again in a few days.')+'</p>')+'<p class="mut" style="font-size:11px;margin-top:8px">'+t('Found on')+' '+K.dlabel(f.at)+'. '+t('Offers change fast, so check the link before you go.')+'</p>';
+ return '<div class="card prize" style="margin-top:16px"><div style="display:flex;gap:10px;align-items:center">'+ic(I.search,'#7FD3FF',20)+'<p style="font-weight:700">'+t('Find deals for my top places')+'</p></div><p class="mut" style="font-size:12px;margin-top:6px">'+tops.map(function(m){return esc(m.n)}).join(' · ')+'</p>'+body+
+ (f.busy?'':'<button class="btn" style="margin-top:12px;background:#7FD3FF" data-a="deal-find">'+(f.items?t('Search again'):t('Find deals now'))+'</button>')+
+ '<p class="mut" style="font-size:11px;margin-top:8px;line-height:1.4">'+t('Sanam searches the web with Claude. Only the shop names are sent, never your amounts.')+'</p></div>';
+}
+A['deal-find']=function(){var a=K.acct(),tops=topPlaces(analyze(a));ui.dealFind={busy:true};K.render();
+ var useS=(window.claude&&window.claude.use?Promise.resolve(window.claude.use('sample')):Promise.resolve(null)).catch(function(){return null});
+ useS.then(function(sample){if(!sample)throw Error(t('Deal search needs the Claude version of Khabbi. On this website, save deals you find yourself below.'));
+  return Promise.resolve(sample.limits?sample.limits():{}).then(function(l){if(l&&l.webSearch===false)throw Error(t('Web search isn\'t available here right now.'));
+   var today=new Date().toISOString().slice(0,10);
+   return sample.json('Today is '+today+'. Find current, real promotions in the UAE (Dubai) for these places: '+tops.map(function(m){return m.n}).join(', ')+'. Include delivery app promo codes, bank card offers, student discounts and loyalty deals only if they are live now. Return JSON only: {"deals":[{"merchant":"","deal":"short description","how":"how to get it, e.g. code or card","valid_until":"date or empty","source_url":"https://...","source_title":""}]}. Max 6 deals. Only include deals you found in search results with their URL. Never invent a deal.',{webSearch:true,modelTier:'default'});
+  });
+ }).then(function(v){var items=((v&&v.deals)||[]).filter(function(d){return d&&d.deal}).slice(0,6);ui.dealFind={items:items,at:Date.now()};K.render()})
+ .catch(function(e){ui.dealFind={error:e&&e.message?e.message:t('Search failed. Try again later.')};K.render()})};
+A['deal-keep']=function(el){var d=(ui.dealFind&&ui.dealFind.items||[])[+el.dataset.i];if(!d)return;var a=K.acct(),link=/^https:\/\//i.test(d.source_url||'')?d.source_url:'';(a.deals=a.deals||[]).push({id:K.uid(),title:String(d.deal).slice(0,60),where:String(d.merchant||'').slice(0,40),saving:0,link:link,expires:null,at:Date.now()});K.save();K.toast(t('Saved to my deals'))};
 function cmpCalc(){var cmp=ui.cmp,rows=cmp.rows.map(function(r){var p=num(r.p),f=num(r.f)||0,v=num(r.v)||0;return{n:r.n,total:p>0?r2(Math.max(0,p+f-v)):NaN}}).filter(function(r){return isFinite(r.total)}).sort(function(x,y){return x.total-y.total});return rows}
 function cmpOut(){var rows=cmpCalc();if(rows.length<2)return '<p class="mut" style="font-size:13px">'+t('Fill in at least two apps to compare.')+'</p>';var best=rows[0],worst=rows[rows.length-1],save=r2(worst.total-best.total);
  return '<div style="display:flex;justify-content:space-between;align-items:center"><div><p style="font-weight:700;color:#3DDC97">'+esc(best.n)+' '+t('is cheapest')+'</p><p class="mut" style="font-size:13px">AED '+fmt(best.total)+(save>0?' · '+t('saves')+' AED '+fmt(save)+' '+t('vs')+' '+esc(worst.n):'')+'</p></div></div><button class="btn" style="margin-top:12px" data-a="cmp-order">'+t('I ordered from')+' '+esc(best.n)+'</button>'}

@@ -7,7 +7,7 @@ function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if
 var hooks=[];function save(){db.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}hooks.forEach(function(f){try{f()}catch(e){}})}
 function replaceDb(d){Object.keys(db).forEach(function(k){delete db[k]});Object.assign(db,d);try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 function acct(){return db.session?db.accounts[db.session]||null:null}
-var ui={auth:'welcome',tab:'home',step:1,ob:null,ck:{cat:'eat',label:'',price:''},sheet:null,toast:null,cel:null,filter:'all',moneySeg:'feed',growSeg:'stash',confirmDel:false,chat:null};
+var ui={auth:'welcome',tab:'home',step:1,ob:null,ck:{cat:'eat',label:'',price:''},sheet:null,toast:null,cel:null,filter:'all',moneySeg:'feed',growSeg:'jamiya',confirmDel:false,chat:null};
 
 /* ---------- helpers ---------- */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -91,6 +91,7 @@ var CATS={
  edu:{n:'Uni & books',c:'#A5B4FC',i:'<path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>'},
  fees:{n:'Bank fees',c:'#FF6B6B',i:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'},
  cash:{n:'Cash & transfers',c:'#8B949E',i:'<path d="M4 9a5 5 0 0 1 5-5h9l-3-3M20 15a5 5 0 0 1-5 5H6l3 3"/>'},
+ jamiya:{n:'Jam\'iya',c:'#7FD3FF',i:'<circle cx="12" cy="12" r="8"/><path d="M12 4v4M20 12h-4M12 20v-4M4 12h4"/>'},
  income:{n:'Money in',c:'#3DDC97',i:'<path d="M12 19V5M5 12l7-7 7 7"/>'},
  other:{n:'Other',c:'#B7BDC6',i:'<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>'}
 };
@@ -124,7 +125,8 @@ function calc(a){
  var spent=sum(es.filter(function(e){return e.type==='spend'&&inP(e)}).map(function(e){return e.amount}));
  var stashedP=sum(es.filter(function(e){return(e.type==='stash'||e.type==='invest')&&inP(e)}).map(function(e){return e.amount}));
  var due=bnplDue(a,p),dueSum=sum(due.map(function(d){return d.amount}));
- var free=budget-spent-stashedP-dueSum;
+ var xd=K.extraDue?K.extraDue(a,p,s0):0;
+ var free=budget-spent-stashedP-dueSum-xd;
  var daily=budget/L2,elapsed=Math.round((p.today-s0)/DAY);
  var expected=budget-daily*(elapsed+1);
  var stashTotal=Math.max(0,sum(es.filter(function(e){return e.type==='stash'}).map(function(e){return e.amount})));
@@ -135,7 +137,7 @@ function calc(a){
  for(var d=+p.today;d>=start;d-=DAY){if(daily>0&&spendOn(new Date(d))<=daily)streak++;else break}
  var mine=es.filter(function(e){return e.src!=='stmt'});
  var last=mine.length?Math.max.apply(null,mine.map(function(e){return e.ts})):(a.planAt||a.createdAt||Date.now());
- return{p:p,s0:s0,L:L2,cycle:plan.income-bills-plan.cushion,bills:bills,budget:budget,spent:spent,stashedP:stashedP,free:free,daily:daily,vsPlan:free+stashedP-expected+dueSum,stashTotal:stashTotal,investTotal:investTotal,goal:goal,prog:prog,perDay:perDay,streak:streak,spendOn:spendOn,quiet:Date.now()-last>3*DAY,due:due,dueSum:dueSum};
+ return{p:p,s0:s0,L:L2,cycle:plan.income-bills-plan.cushion,bills:bills,budget:budget,spent:spent,stashedP:stashedP,free:free,daily:daily,vsPlan:free+stashedP-expected+dueSum+xd,jamDue:xd,stashTotal:stashTotal,investTotal:investTotal,goal:goal,prog:prog,perDay:perDay,streak:streak,spendOn:spendOn,quiet:Date.now()-last>3*DAY,due:due,dueSum:dueSum};
 }
 function isPaid(b,c){return !!(b.paidAt&&b.paidAt>=+c.p.prev)}
 function hump(c){return c.goal?Math.round(12+60*c.prog):40}

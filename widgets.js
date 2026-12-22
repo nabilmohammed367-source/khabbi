@@ -3,6 +3,7 @@
 "use strict";
 var esc=K.esc,fmt=K.fmt,fmt0=K.fmt0,sum=K.sum,t=K.t,ic=K.ic,I=K.I,ui=K.ui,DAY=K.DAY;
 var CARDS=[
+ {id:'jamiya',n:'Jam\'iya',d:'Your savings circle with friends',i:I.jamiya||I.users,col:'#7FD3FF'},
  {id:'stash',n:'Stash goal',d:'Your goal and Sanam\'s hump',i:I.jar,col:'#3DDC97'},
  {id:'wish',n:'Wishlist',d:'Next item cooling off',i:I.gift,col:'#FFC83D'},
  {id:'challenge',n:'Challenge',d:'Your active challenge',i:I.trophy,col:'#FFC83D'},
@@ -15,7 +16,7 @@ var CARDS=[
  {id:'calendar',n:'Coming up',d:'Next money date',i:I.cal,col:'#7FD3FF'},
  {id:'rewards',n:'Rewards',d:'Hump coins and the Jet Ski Race',i:I.trophy,col:'#7FD3FF'}
 ];
-function pinned(a){if(!a.home)a.home={cards:['stash','rewards']};return a.home.cards.filter(function(id){return CARDS.some(function(c){return c.id===id})})}
+function pinned(a){if(!a.home)a.home={cards:['jamiya','rewards']};return a.home.cards.filter(function(id){return CARDS.some(function(c){return c.id===id})})}
 function card(id,a,c){
  var def=CARDS.filter(function(x){return x.id===id})[0],v='',sub='',act='',val='';
  if(id==='stash'){v='AED '+fmt0(c.stashTotal);sub=c.goal?Math.round(c.prog*100)+'% '+t('of')+' AED '+fmt0(c.goal):t('No goal yet');act='data-a="grow-to" data-v="stash"';val=c.goal?K.bar(c.prog):''}
@@ -28,6 +29,7 @@ function card(id,a,c){
  else if(id==='subs'){var ss=K.subsList(a).filter(function(x){return x.status!=='cancel'}),tot=sum(ss.map(function(x){return x.amount}));v='AED '+fmt0(tot);sub=ss.length+' '+t('a month')+' · AED '+fmt0(tot*12)+'/'+t('yr');act='data-a="seg-to" data-v="bills"'}
  else if(id==='week'){var wk=0;for(var i=0;i<7;i++)wk+=c.spendOn(new Date(+c.p.today-i*DAY));var plan=c.daily*7;v='AED '+fmt0(wk);sub=plan>0?Math.abs(Math.round((1-wk/plan)*100))+'% '+(wk<=plan?t('under plan'):t('over plan')):'';act='data-a="seg-to" data-v="feed"'}
  else if(id==='calendar'){var ev=K.events?K.events(a,c)[0]:null;if(ev){v=K.dshort(ev.d);sub=esc(ev.kind==='me'?ev.n:t(ev.n))}else{v='—';sub=''}act='data-a="tab" data-t="me"'}
+ if(id==='jamiya'){var jl=(a.jamiyas||[]).filter(function(j){return !K.jamInfo(j).done});if(jl.length){var j=jl[0],inf=K.jamInfo(j),mine=inf.rec===(j.members.filter(function(m){return m.me})[0]||{}).id;v='AED '+fmt0(inf.pot);sub=esc(j.name)+' · '+(inf.r<0?t('Starts')+' '+K.dshort(inf.due):(mine?t('Your turn this month!'):t('Round')+' '+(inf.r+1)+'/'+inf.n))}else{v=t('Start one');sub=t('Save with friends, no interest')}act='data-a="grow-to" data-v="jamiya"'}
  if(id==='rewards'){var ud=K.uniqueDone(a);v=K.coins(a)+' '+t('coins');sub=t('Jet Ski Race')+': '+ud+'/5';val=K.bar(ud/5,'#7FD3FF');act='data-a="grow-to" data-v="challenges"'}
  return '<button class="hw" '+act+'><span class="hwt">'+ic(def.i,def.col,14)+t(def.n)+'</span><span class="hwv" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+v+'</span>'+(sub?'<span class="hws">'+sub+'</span>':'')+(val?'<span style="margin-top:auto">'+val+'</span>':'')+'</button>';
 }

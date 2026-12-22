@@ -6,8 +6,8 @@ var A=K.A,F=K.F;
 
 K.V.tab_grow=function(a,c){
  var s=ui.growSeg;
- return '<div class="top"><h1 style="font-size:24px">'+t('Grow')+'</h1></div><div style="margin-top:14px;overflow-x:auto;padding-bottom:4px">'+K.seg('growSeg',s,[['stash','Stash'],['autopilot','Autopilot'],['wish','Wishlist'],['challenges','Challenges'],['invest','Invest'],['learn','Learn']])+'</div>'+
- ({stash:vStash,autopilot:vAuto,invest:vInvest,learn:vLearn,wish:vWish,challenges:vChallenges})[s](a,c);
+ return '<div class="top"><h1 style="font-size:24px">'+t('Grow')+'</h1></div><div style="margin-top:14px;overflow-x:auto;padding-bottom:4px">'+K.seg('growSeg',s,[['jamiya','Jam\'iya'],['stash','Stash'],['autopilot','Autopilot'],['wish','Wishlist'],['challenges','Challenges'],['invest','Invest'],['learn','Learn']])+'</div>'+
+ ({jamiya:K.V.jamiya,stash:vStash,autopilot:vAuto,invest:vInvest,learn:vLearn,wish:vWish,challenges:vChallenges})[s](a,c);
 };
 
 /* ---------- stash ---------- */
