@@ -163,7 +163,7 @@ K.V.tab_me=function(a,c){
  '<button class="btn2" style="margin-top:12px" data-a="edit-plan">'+t('Edit plan')+'</button><button class="btn2" style="margin-top:10px" data-a="open-import">'+ic(I.upload,'#EAECEF',18)+'&nbsp;'+t('Add another statement')+'</button>'+
  '<button class="btn2" style="margin-top:20px" data-a="signout">'+t('Sign out')+'</button>'+
  '<button class="btn2" style="margin-top:10px;color:#FF6B6B;border-color:#3A1A1C" data-a="delete">'+(ui.confirmDel?t('Tap again to delete everything'):t('Delete my data'))+'</button>'+
- '<p class="demo">'+t('Khabbi helps you plan spending. It isn\'t financial or investment advice.')+' '+(K.cloudStatus&&K.cloudStatus()==='synced'?t('Your data is saved to your account and shows on all your devices.'):t('Demo: data is saved in this browser only.'))+'</p>';
+ '<p class="demo">'+t('Khabbi helps you plan spending. It isn\'t financial or investment advice.')+' '+(K.cloudStatus&&K.cloudStatus()==='synced'?t('Your data is saved to your account and shows on all your devices.'):(K.live&&K.live.on()?t('Demo version: your budget stays in this browser. Only Jam\'iya circles and votes you share go online.'):t('Demo: data is saved in this browser only.')))+'</p>';
 };
 A['edit-plan']=function(){K.go(function(){ui.editing=true;ui.ob=null;ui.step=1})};
 A['open-import']=function(){ui.imp={status:'idle'};K.go(function(){ui.tab='money';ui.importing=true})};
