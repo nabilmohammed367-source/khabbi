@@ -101,6 +101,10 @@ html{-webkit-text-size-adjust:100%}body{-webkit-tap-highlight-color:transparent;
 .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .sheet{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
 .app{padding-top:env(safe-area-inset-top)}
+.hw{display:flex;flex-direction:column;gap:6px;min-height:104px;text-align:start;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;color:inherit;font:inherit}
+.hw .hwt{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.hw .hwv{font:700 20px "Space Grotesk",Inter,sans-serif}
+.hw .hws{font-size:12px;color:var(--tx2);line-height:1.35}
 .sync{font-size:11px;color:var(--mut);text-align:center;margin-top:8px}
 [lang=ar] body,[lang=ar] button,[lang=ar] input{font-family:"Noto Kufi Arabic",Inter,system-ui,sans-serif}
 </style>
@@ -114,6 +118,8 @@ html{-webkit-text-size-adjust:100%}body{-webkit-tap-highlight-color:transparent;
 <script src="./home.js"></script>
 <script src="./grow.js"></script>
 <script src="./social.js"></script>
+<script src="./brain.js"></script>
+<script src="./widgets.js"></script>
 <script src="./cloud.js"></script>
 <script src="./main.js"></script>
 </body>
