@@ -12,9 +12,10 @@ var CARDS=[
  {id:'deals',n:'Deal radar',d:'Money saved with deals',i:I.tag,col:'#3DDC97'},
  {id:'subs',n:'Subscriptions',d:'What you pay each month',i:I.repeat,col:'#FF6B9A'},
  {id:'week',n:'This week',d:'Spent in the last 7 days',i:I.list,col:'#FF9F6B'},
- {id:'calendar',n:'Coming up',d:'Next money date',i:I.cal,col:'#7FD3FF'}
+ {id:'calendar',n:'Coming up',d:'Next money date',i:I.cal,col:'#7FD3FF'},
+ {id:'rewards',n:'Rewards',d:'Hump coins and the Jet Ski Race',i:I.trophy,col:'#7FD3FF'}
 ];
-function pinned(a){if(!a.home)a.home={cards:['stash','wish']};return a.home.cards.filter(function(id){return CARDS.some(function(c){return c.id===id})})}
+function pinned(a){if(!a.home)a.home={cards:['stash','rewards']};return a.home.cards.filter(function(id){return CARDS.some(function(c){return c.id===id})})}
 function card(id,a,c){
  var def=CARDS.filter(function(x){return x.id===id})[0],v='',sub='',act='',val='';
  if(id==='stash'){v='AED '+fmt0(c.stashTotal);sub=c.goal?Math.round(c.prog*100)+'% '+t('of')+' AED '+fmt0(c.goal):t('No goal yet');act='data-a="grow-to" data-v="stash"';val=c.goal?K.bar(c.prog):''}
@@ -27,6 +28,7 @@ function card(id,a,c){
  else if(id==='subs'){var ss=K.subsList(a).filter(function(x){return x.status!=='cancel'}),tot=sum(ss.map(function(x){return x.amount}));v='AED '+fmt0(tot);sub=ss.length+' '+t('a month')+' · AED '+fmt0(tot*12)+'/'+t('yr');act='data-a="seg-to" data-v="bills"'}
  else if(id==='week'){var wk=0;for(var i=0;i<7;i++)wk+=c.spendOn(new Date(+c.p.today-i*DAY));var plan=c.daily*7;v='AED '+fmt0(wk);sub=plan>0?Math.abs(Math.round((1-wk/plan)*100))+'% '+(wk<=plan?t('under plan'):t('over plan')):'';act='data-a="seg-to" data-v="feed"'}
  else if(id==='calendar'){var ev=K.events?K.events(a,c)[0]:null;if(ev){v=K.dshort(ev.d);sub=esc(ev.kind==='me'?ev.n:t(ev.n))}else{v='—';sub=''}act='data-a="tab" data-t="me"'}
+ if(id==='rewards'){var ud=K.uniqueDone(a);v=K.coins(a)+' '+t('coins');sub=t('Jet Ski Race')+': '+ud+'/5';val=K.bar(ud/5,'#7FD3FF');act='data-a="grow-to" data-v="challenges"'}
  return '<button class="hw" '+act+'><span class="hwt">'+ic(def.i,def.col,14)+t(def.n)+'</span><span class="hwv" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+v+'</span>'+(sub?'<span class="hws">'+sub+'</span>':'')+(val?'<span style="margin-top:auto">'+val+'</span>':'')+'</button>';
 }
 K.homeWidgets=function(a,c){

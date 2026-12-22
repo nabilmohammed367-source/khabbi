@@ -121,11 +121,11 @@ A['wish-del']=function(el){var a=K.acct();a.wishlist=(a.wishlist||[]).filter(fun
 
 /* ---------- challenges ---------- */
 var CH=[
- {id:'nodel7',n:'No-delivery week',d:'7 days without ordering delivery.',goal:7,unit:'days'},
- {id:'coffee5',n:'Home barista',d:'5 days in a week without buying coffee.',goal:5,unit:'days'},
- {id:'skip3',n:'Skip three',d:'Skip 3 things you were about to buy.',goal:3,unit:'skips'},
- {id:'stash100',n:'Stash 100',d:'Stash AED 100 in 30 days.',goal:100,unit:'AED'},
- {id:'under7',n:'Seven under',d:'7 days in a row under your daily amount.',goal:7,unit:'days'}
+ {id:'nodel7',n:'No-delivery week',d:'7 days without ordering delivery.',goal:7,unit:'days',coins:150},
+ {id:'coffee5',n:'Home barista',d:'5 days in a week without buying coffee.',goal:5,unit:'days',coins:100},
+ {id:'skip3',n:'Skip three',d:'Skip 3 things you were about to buy.',goal:3,unit:'skips',coins:75},
+ {id:'stash100',n:'Stash 100',d:'Stash AED 100 in 30 days.',goal:100,unit:'AED',coins:100},
+ {id:'under7',n:'Seven under',d:'7 days in a row under your daily amount.',goal:7,unit:'days',coins:150}
 ];
 var COFFEE=/coffee|cafe|café|starbucks|costa|tim hortons|arabica|caribou|dunkin|karak|chai/i;
 function chProgress(a,c,ch,st){
@@ -137,16 +137,35 @@ function chProgress(a,c,ch,st){
  if(ch.id==='under7')return{v:Math.min(c.streak,daysIn+1)};
  return{v:0};
 }
+function coins(a){var done=a.challengesDone||[],n=0;done.forEach(function(id){var ch=CH.filter(function(x){return x.id===id})[0];if(ch)n+=ch.coins});n+=((a.seen||[]).length)*20;return n}
+K.coins=coins;
+function uniqueDone(a){var d={};(a.challengesDone||[]).forEach(function(id){d[id]=1});return CH.filter(function(x){return d[x.id]}).length}
+K.uniqueDone=uniqueDone;
+function claimCode(){var abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<8;i++){s+=abc[Math.floor(Math.random()*abc.length)];if(i===3)s+='-'}return 'KHB-'+s}
+function vRewards(a,c){
+ var cn=coins(a),ud=uniqueDone(a),all=ud>=CH.length,cl=a.prizeClaim;
+ var prize='<div class="card prize" style="margin-top:14px"><div style="display:flex;gap:12px;align-items:center"><span class="ico" style="background:#123446;width:46px;height:46px">'+ic('<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17"/><path d="M5 13l4-6h6l3 4H9"/><path d="M3 21c2 0 2-1.5 4.5-1.5S10 21 12 21s2.5-1.5 4.5-1.5S19 21 21 21"/>','#7FD3FF',24)+'</span><div class="grow"><p class="mut" style="font-size:11px;font-weight:700;letter-spacing:.04em">'+t('GRAND PRIZE')+'</p><p style="font-weight:700;font-size:17px;line-height:1.3">'+t('The Khabbi Jet Ski Race')+'</p></div></div>'+
+ '<p class="tx2" style="font-size:14px;line-height:1.5;margin-top:10px">'+t('Be the first to complete all 5 challenges and win a 1-hour jet ski ride for two, on Khabbi.')+'</p>'+
+ '<div style="display:flex;gap:6px;margin-top:12px">'+CH.map(function(ch){var d=(a.challengesDone||[]).indexOf(ch.id)>-1;return '<div title="'+esc(t(ch.n))+'" style="flex:1;height:8px;border-radius:4px;background:'+(d?'#7FD3FF':'#2A313A')+'"></div>'}).join('')+'</div>'+
+ '<p class="mut" style="font-size:12px;margin-top:6px">'+ud+' / '+CH.length+' '+t('challenges complete')+'</p>'+
+ (all?(cl?'<div class="card" style="margin-top:12px;background:#0F2230;border-color:#1E4A63;text-align:center"><p class="mut" style="font-size:12px">'+t('Your claim code')+'</p><p class="num" style="font-size:26px;letter-spacing:.08em;color:#7FD3FF;margin-top:4px">'+esc(cl.code)+'</p><p class="mut" style="font-size:12px;margin-top:6px">'+t('Finished on')+' '+new Date(cl.at).toLocaleString(K.db.lang==='ar'?'ar-AE':'en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</p><p class="tx2" style="font-size:13px;line-height:1.45;margin-top:10px">'+t('Screenshot this and send it to the Khabbi team. The earliest finish time wins.')+'</p><button class="btn2" style="margin-top:10px;min-height:42px;font-size:14px" data-a="prize-copy">'+t('Copy code')+'</button></div>':'<button class="btn" style="margin-top:12px;background:#7FD3FF" data-a="prize-claim">'+t('Claim my spot')+'</button>'):'')+
+ '<p class="mut" style="font-size:11px;margin-top:10px;line-height:1.4">'+t('Demo prize. One winner: the first person to finish all five challenges and send their claim code. Terms apply.')+'</p></div>';
+ var shelf='<div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center"><span class="ico" style="background:#2A2210">'+ic('<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.6c0 2.4-5 1.2-5 3.6 0 1 1 1.8 2.5 1.8s2.5-.6 2.5-1.6"/>','#FFC83D',20)+'</span><div class="grow"><p class="mut" style="font-size:12px">'+t('Hump coins')+'</p><p class="num" style="font-size:24px;color:#FFC83D">'+cn+'</p><p class="mut" style="font-size:12px;line-height:1.4">'+t('Earn them from challenges and badges. Soon you\'ll spend them on raffle entries and giveaways.')+'</p></div></div>';
+ return prize+shelf;
+}
 function vChallenges(a,c){
  var act=a.challenges||{},done=a.challengesDone||[];
- return K.talk('happy',t('Pick a challenge. I\'ll track it from what you log and cheer you on.'),K.hump(c),76)+
+ return vRewards(a,c)+K.talk('happy',t('Pick a challenge. I\'ll track it from what you log and cheer you on.'),K.hump(c),76)+
  CH.map(function(ch){var st=act[ch.id],pr=st?chProgress(a,c,ch,st):null,cnt=done.filter(function(x){return x===ch.id}).length;
-  return '<div class="card" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:center"><span class="ico" style="background:'+(st?'#2A2210':'#1C2127')+'">'+ic(I.trophy,st?'#FFC83D':'#B7BDC6',18)+'</span><div class="grow"><p style="font-weight:700">'+t(ch.n)+(cnt?' <span class="pill up" style="height:20px;font-size:11px">×'+cnt+'</span>':'')+'</p><p class="mut" style="font-size:12px;margin-top:2px">'+t(ch.d)+'</p></div></div>'+
+  return '<div class="card" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:center"><span class="ico" style="background:'+(st?'#2A2210':'#1C2127')+'">'+ic(I.trophy,st?'#FFC83D':'#B7BDC6',18)+'</span><div class="grow"><p style="font-weight:700">'+t(ch.n)+(cnt?' <span class="pill up" style="height:20px;font-size:11px">×'+cnt+'</span>':'')+'</p><p class="mut" style="font-size:12px;margin-top:2px">'+t(ch.d)+'</p></div><span class="pill warn" style="flex:none">+'+ch.coins+'</span></div>'+
   (st?'<div style="margin-top:12px">'+K.bar(Math.min(1,pr.v/ch.goal),pr.failed?'#FF6B6B':'#FFC83D')+'<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px"><span class="mut">'+(ch.unit==='AED'?'AED '+fmt0(pr.v):Math.floor(pr.v))+' / '+(ch.unit==='AED'?'AED ':'')+ch.goal+' '+(ch.unit==='AED'?'':t(ch.unit))+'</span>'+(pr.failed?'<span style="color:#FF6B6B">'+t('Broken, start again?')+'</span>':'')+'</div></div><div style="display:flex;gap:8px;margin-top:10px">'+(pr.v>=ch.goal&&!pr.failed?'<button class="btn" style="min-height:42px;font-size:14px" data-a="ch-claim" data-id="'+ch.id+'">'+t('Claim win')+'</button>':'')+'<button class="btn2" style="min-height:42px;font-size:14px" data-a="ch-start" data-id="'+ch.id+'">'+(pr.failed?t('Restart'):t('Restart'))+'</button><button class="btn2" style="min-height:42px;width:auto;padding:0 14px" data-a="ch-stop" data-id="'+ch.id+'" aria-label="'+t('Stop challenge')+'">'+ic(I.x,'#8B949E',16)+'</button></div>':'<button class="btn2" style="margin-top:12px;min-height:44px" data-a="ch-start" data-id="'+ch.id+'">'+t('Start challenge')+'</button>')+'</div>'}).join('')+
  '<p class="mut" style="font-size:12px;margin-top:12px">'+t('Seasonal challenges for Ramadan, Eid and the Dubai Shopping Festival show up in your Money calendar on the Me tab.')+'</p>';
 }
 A['ch-start']=function(el){var a=K.acct();(a.challenges=a.challenges||{})[el.dataset.id]={start:Date.now()};K.save();K.toast(t('Challenge started. You\'ve got this!'));K.render()};
 A['ch-stop']=function(el){var a=K.acct();delete(a.challenges||{})[el.dataset.id];K.save();K.render()};
-A['ch-claim']=function(el){var a=K.acct(),ch=CH.filter(function(x){return x.id===el.dataset.id})[0];delete a.challenges[ch.id];(a.challengesDone=a.challengesDone||[]).push(ch.id);K.save();K.celebrate(t('Challenge complete')+': <b>'+t(ch.n)+'</b>!');K.render()};
+A['ch-claim']=function(el){var a=K.acct(),ch=CH.filter(function(x){return x.id===el.dataset.id})[0];delete a.challenges[ch.id];(a.challengesDone=a.challengesDone||[]).push(ch.id);K.save();var ud=uniqueDone(a);
+ if(ud>=CH.length&&!a.allDoneAt){a.allDoneAt=Date.now();K.save();K.celebrate(t('All 5 challenges done! Claim your spot in the Jet Ski Race.'))}else K.celebrate(t('Challenge complete')+': <b>'+t(ch.n)+'</b>! +'+ch.coins+' '+t('Hump coins')+(ud<CH.length?' · '+(CH.length-ud)+' '+t('to go for the jet ski'):''));K.render()};
+A['prize-claim']=function(){var a=K.acct();if(uniqueDone(a)<CH.length||a.prizeClaim)return;a.prizeClaim={code:claimCode(),at:a.allDoneAt||Date.now()};K.save();K.celebrate(t('You\'re in the race! Send your claim code to the Khabbi team.'));K.render()};
+A['prize-copy']=function(){var a=K.acct();if(!a.prizeClaim)return;try{navigator.clipboard.writeText(a.prizeClaim.code).then(function(){K.toast(t('Code copied'))},function(){K.toast(a.prizeClaim.code)})}catch(e){K.toast(a.prizeClaim.code)}};
 K.CH=CH;K.chProgress=chProgress;
 })(K);
