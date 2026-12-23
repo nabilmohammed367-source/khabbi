@@ -41,7 +41,7 @@ function alerts(a,c){
  (a.deals||[]).forEach(function(d){if(d.expires&&d.expires-now<2*DAY&&d.expires>now)out.push({i:I.tag,col:'#FFC83D',txt:esc(d.title)+' '+t('ends soon.'),a:'seg-to',v:'deals'})});
  if(K.patternAlerts)out=out.concat(K.patternAlerts(a,c));if(K.jamAlerts)out=out.concat(K.jamAlerts(a,c));
  var ap=a.autopilot;if(ap&&ap.on&&ap.lastCycle!==+c.p.prev&&c.free>0)out.push({i:I.bolt,col:'#FFC83D',txt:t('Payday Autopilot is ready with your split.'),a:'grow-to',v:'autopilot'});
- if(K.refreshAlert)out=out.concat(K.refreshAlert(a));
+ if(K.backupAlerts)out=out.concat(K.backupAlerts(a));if(K.refreshAlert)out=out.concat(K.refreshAlert(a));
  return out;
 }
 K.V.tab_home=function(a,c){

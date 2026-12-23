@@ -177,7 +177,8 @@ function render(){
  var el=document.getElementById('app'),a=acct(),h='';
  document.documentElement.lang=db.lang==='ar'?'ar':'en';document.documentElement.dir=db.lang==='ar'?'rtl':'ltr';
  try{
-  if(ui.ask&&V.ask){h=V.ask();}
+  if(ui.legal&&V.legal){h=V.legal();}
+  else if(ui.ask&&V.ask){h=V.ask();}
   else if(ui.sanam&&V.sanam){h=V.sanam();}
   else if(!a){h=V['auth_'+ui.auth]();}
   else if(!a.plan||ui.editing){h=V.onboard(a);}

@@ -17,7 +17,7 @@ K.V.auth_welcome=function(){
  '<div style="display:flex;flex-direction:column;gap:10px;margin-top:22px">'+
  '<button class="btn" data-a="go-signup">'+t('Create account')+'</button>'+
  '<button class="btn2" data-a="go-signin">'+t('I already have an account')+'</button><button class="btn2" style="border-color:#5A4A1C" data-a="sanam-open">'+ic(I.chat,'#FFC83D',18)+'&nbsp;'+t('Just chat with Sanam')+'</button></div>'+
- '<p class="demo">'+(K.live&&K.live.on()?t('Demo version: your budget stays in this browser. Only Jam\'iya circles, votes you share and Apple Pay taps (if you turn that on) go online.'):t('Demo version: your data stays in this browser.'))+'<br>'+t('Khabbi helps you plan. It isn\'t financial advice.')+'</p></div>';
+ '<p class="demo">'+(K.live&&K.live.on()?t('Early version: your budget stays on this phone. Only features you turn on or share (backup, votes, Jam\'iya, Apple Pay) go online.'):t('Demo version: your data stays in this browser.'))+'<br>'+t('Khabbi helps you plan. It isn\'t financial advice.')+'</p>'+(K.legalLinks?K.legalLinks():'')+'</div>';
 };
 function authHead(title,sub,back){
  return '<div class="top">'+(back?K.backBtn(back):'<span></span>')+'<span style="width:38px">'+K.head(34)+'</span></div>'+
@@ -28,7 +28,7 @@ K.V.auth_signup=function(){
  '<form data-f="signup" novalidate><label class="field"><span>'+t('Your first name')+'</span><input class="inp" name="name" autocomplete="given-name" maxlength="40" value="'+esc(ui.pre&&ui.pre.name||'')+'"></label>'+
  '<label class="field"><span>'+t('Email')+'</span><input class="inp" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" value="'+esc(ui.pre&&ui.pre.email||'')+'"></label>'+
  '<p class="err" role="alert">'+(ui.err||'')+'</p><button class="btn" style="margin-top:12px">'+t('Send me a code')+'</button></form>'+
- '<p class="demo">'+t('We\'ll email you a 6-digit code. No passwords to remember.')+'</p></div>';
+ '<p class="demo">'+t('We\'ll email you a 6-digit code. No passwords to remember.')+'</p>'+(K.agreeLine?K.agreeLine():'')+'</div>';
 };
 K.V.auth_signin=function(){
  return '<div class="pad">'+authHead(t('Welcome back'),t('Enter your email and we\'ll send you a sign-in code.'),'go-welcome')+
